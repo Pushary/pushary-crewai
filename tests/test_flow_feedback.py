@@ -79,6 +79,12 @@ class FlowFeedbackTests(unittest.TestCase):
         self.assertIs(self.decisions.created["require_reachable"], True)
         return started["flow_id"], started["decision_id"]
 
+    def test_a_stopped_agent_raises_instead_of_parking_the_flow(self) -> None:
+        stopped = {"decisionId": "never-stored", "status": "stopped"}
+        with patch.object(self.decisions, "create", return_value=stopped):
+            with self.assertRaisesRegex(RuntimeError, "no decision was opened"):
+                self.example.start_review("Send the release note")
+
     def test_approval_resumes_saved_flow_once(self) -> None:
         flow_id, decision_id = self.start_review()
         database = Path(self.storage.name) / "claims.sqlite"

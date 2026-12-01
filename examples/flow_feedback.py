@@ -64,6 +64,8 @@ class PusharyPhoneProvider(HumanFeedbackProvider):
             expires_in_seconds=3600,
             wait=False,
         )
+        if created.get("status") == "stopped":
+            raise RuntimeError("The agent was stopped in Pushary, so no decision was opened")
         decision_id = created.get("decisionId")
         if not isinstance(decision_id, str) or not decision_id:
             raise ValueError("Pushary did not return a decision ID")
