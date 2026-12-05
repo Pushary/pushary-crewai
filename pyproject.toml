@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pushary-crewai"
-version = "0.4.0"
+version = "0.4.1"
 description = "Phone approvals for CrewAI agents. Your agent asks, your user taps Approve or Deny."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -33,7 +33,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "pushary>=2.8.0,<3",
+    "pushary>=2.10.0,<3",
     "crewai>=1.0,<2",
 ]
 
