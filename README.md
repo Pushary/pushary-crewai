@@ -71,8 +71,9 @@ if d["approved"]:
 - `connect(external_id, *, api_key=None, base_url=None)`: enroll an end-user's phone.
 - `make_ask_human_tool(external_id, *, name=..., ...)`: a CrewAI `BaseTool` bound to that user.
 - `ask_human(question, *, external_id, type="confirm", ...)`: blocking, returns the decision dict.
-- `resolve_pushary_callback(raw_body, signature, secret)`: verify + parse a callback for a durable path.
-- `describe_answer(type, result)`, `is_affirmative(answer)`, `deterministic_key(parts)`, `SIGNATURE_HEADER`.
+- `resolve_timestamped_pushary_callback(raw_body, signature, secret)`: verify the `Pushary-Signature` header (`TIMESTAMPED_SIGNATURE_HEADER`) and parse a callback for a durable path. Refuses a body-only signature and a timestamp more than 300 seconds from now, so a captured callback cannot be replayed.
+- `resolve_pushary_callback(raw_body, signature, secret)`: the same without replay protection, kept for existing routes.
+- `describe_answer(type, result)`, `is_affirmative(answer)`, `deterministic_key(parts)`, `TIMESTAMPED_SIGNATURE_HEADER`, `SIGNATURE_HEADER`.
 
 ## Example
 

@@ -5,6 +5,7 @@ import hmac
 import importlib.util
 import json
 import os
+import time
 import unittest
 
 import pushary_crewai as pc
@@ -62,6 +63,11 @@ def sign(body: str) -> str:
     return hmac.new(SECRET.encode(), body.encode(), hashlib.sha256).hexdigest()
 
 
+def sign_timestamped(body: str, unix_seconds: int) -> str:
+    digest = hmac.new(SECRET.encode(), f"{unix_seconds}.{body}".encode(), hashlib.sha256).hexdigest()
+    return f"t={unix_seconds},v1={digest}"
+
+
 class ConnectTests(unittest.TestCase):
     def test_connect_returns_universal_link(self):
         client = FakeClient(enroll_result={"universalLink": "https://pushary.com/e/tok"})
@@ -107,6 +113,34 @@ class ResolveCallbackTests(unittest.TestCase):
     def test_rejects_bad_signature(self):
         body = json.dumps({"correlationId": "d1", "answer": "yes", "answeredAt": ""})
         self.assertIsNone(pc.resolve_pushary_callback(body, "nope", SECRET))
+
+
+class ResolveTimestampedCallbackTests(unittest.TestCase):
+    BODY = json.dumps({"correlationId": "d1", "answer": "yes", "answeredAt": "", "context": "t-1"})
+
+    def test_reads_the_pushary_signature_header(self):
+        self.assertEqual(pc.TIMESTAMPED_SIGNATURE_HEADER, "Pushary-Signature")
+
+    def test_verifies_a_fresh_signature_and_folds_approved(self):
+        out = pc.resolve_timestamped_pushary_callback(self.BODY, sign_timestamped(self.BODY, int(time.time())), SECRET)
+        self.assertEqual(out["correlationId"], "d1")
+        self.assertTrue(out["approved"])
+        self.assertEqual(out["context"], "t-1")
+
+    def test_refuses_a_replay_past_the_tolerance(self):
+        stale = sign_timestamped(self.BODY, int(time.time()) - 301)
+        self.assertIsNone(pc.resolve_timestamped_pushary_callback(self.BODY, stale, SECRET))
+
+    def test_refuses_a_body_only_signature_in_the_timestamped_header(self):
+        self.assertIsNone(pc.resolve_timestamped_pushary_callback(self.BODY, sign(self.BODY), SECRET))
+
+    def test_refuses_a_signature_over_another_body(self):
+        other = json.dumps({"correlationId": "d1", "answer": "no", "answeredAt": ""})
+        forged = sign_timestamped(other, int(time.time()))
+        self.assertIsNone(pc.resolve_timestamped_pushary_callback(self.BODY, forged, SECRET))
+
+    def test_refuses_a_missing_signature(self):
+        self.assertIsNone(pc.resolve_timestamped_pushary_callback(self.BODY, None, SECRET))
 
 
 class IsAffirmativeTests(unittest.TestCase):

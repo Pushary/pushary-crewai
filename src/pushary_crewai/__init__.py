@@ -13,9 +13,14 @@ factory, so the core helpers work (and test) without it installed.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, Dict, Optional
 
-from pushary import SIGNATURE_HEADER, deterministic_key
+from pushary import (
+    SIGNATURE_HEADER,
+    TIMESTAMPED_SIGNATURE_HEADER,
+    deterministic_key,
+    verify_timestamped_webhook_signature,
+)
 from pushary.adapters import (
     AdapterKernel,
     ApprovalAsk,
@@ -26,7 +31,7 @@ from pushary.adapters import (
     resolve_pushary_callback,
 )
 
-__version__ = "0.3.2"
+__version__ = "0.4.0"
 
 __all__ = [
     "connect",
@@ -34,6 +39,7 @@ __all__ = [
     "make_ask_human_tool",
     "describe_answer",
     "resolve_pushary_callback",
+    "resolve_timestamped_pushary_callback",
     "is_affirmative",
     "render_approval_question",
     "deterministic_key",
@@ -42,12 +48,29 @@ __all__ = [
     "ApprovalAsk",
     "ApprovalDecision",
     "SIGNATURE_HEADER",
+    "TIMESTAMPED_SIGNATURE_HEADER",
     "__version__",
 ]
 
 _DEFAULT_DESCRIPTION = (
     "Ask a real human to approve, choose, or answer. Blocks until they reply on their phone."
 )
+
+
+def resolve_timestamped_pushary_callback(
+    raw_body: Any, signature: Optional[str], secret: str
+) -> Optional[Dict[str, Any]]:
+    """Verify a callback from its ``Pushary-Signature`` header and parse it, or return None.
+
+    Refuses a body-only signature and a timestamp more than 300 seconds from now, so a
+    captured callback cannot be replayed. Read the header named by
+    ``TIMESTAMPED_SIGNATURE_HEADER``.
+    """
+
+    if not verify_timestamped_webhook_signature(raw_body, signature, secret):
+        return None
+    return resolve_pushary_callback(raw_body, signature, secret)
+
 
 _kernel = AdapterKernel("the CrewAI helpers")
 
