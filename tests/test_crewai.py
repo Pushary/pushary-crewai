@@ -96,6 +96,12 @@ class MakeToolTests(unittest.TestCase):
             self.assertIn("approved", tool._run("Approve?"))
         self.assertEqual(decisions.ask_calls[0]["external_id"], "user_1")
 
+    def test_tool_sends_the_configured_backup_person(self):
+        decisions = FakeDecisions(ask_result={"answered": True, "value": "yes", "approved": True})
+        with WithFakeClient(FakeClient(decisions=decisions)):
+            pc.make_ask_human_tool("user_1", fallback={"team": {"targetKind": "role", "targetRole": "admin"}, "afterSeconds": 300})._run("Approve?")
+        self.assertEqual(decisions.ask_calls[0]["fallback"], {"team": {"targetKind": "role", "targetRole": "admin"}, "afterSeconds": 300})
+
 
 class DescribeAnswerTests(unittest.TestCase):
     def test_formats_every_outcome(self):

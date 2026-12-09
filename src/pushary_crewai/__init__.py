@@ -13,7 +13,7 @@ factory, so the core helpers work (and test) without it installed.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, Dict, Optional
 
 from pushary import (
     SIGNATURE_HEADER,
@@ -31,7 +31,7 @@ from pushary.adapters import (
     resolve_timestamped_pushary_callback,
 )
 
-__version__ = "0.4.1"
+__version__ = "0.5.0"
 
 __all__ = [
     "connect",
@@ -78,6 +78,7 @@ def make_ask_human_tool(
     name: str = "ask_human",
     description: Optional[str] = None,
     node: str = "ask-human",
+    fallback: Optional[Dict[str, Any]] = None,
 ):
     """Return a CrewAI ``BaseTool`` that asks ``external_id`` and blocks on their answer.
 
@@ -118,6 +119,7 @@ def make_ask_human_tool(
                 type=type,
                 node=node,
                 agent_name=agent_name,
+                fallback=fallback,
                 api_key=api_key,
                 base_url=base_url,
             )
